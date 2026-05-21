@@ -165,6 +165,22 @@ void HapList::ClearFDLSWorkspace()
   FDLSBetaWorkspace.clear();
   FDLSAlphaSumWorkspace.clear();
   FDLSBetaSumWorkspace.clear();
+  FDLSTargetAllelesWorkspace.clear();
+  FDLSTransProbWorkspace.clear();
+}
+
+void HapList::PrepareFDLSWorkspaces(const Haplotype & h, int nchr, vector<double> & vecRho, int Nforcorrection)
+{
+  int Nloci = h.Nloci();
+
+  FDLSTargetAllelesWorkspace.resize(Nloci);
+  for(int locus = 0; locus < Nloci; locus++)
+    FDLSTargetAllelesWorkspace[locus] = h.get_allele(locus);
+
+  FDLSTransProbWorkspace.resize(Nloci - 1);
+  int Sforcorrection = Nloci;
+  for(int locus = 0; locus < FDLSTransProbWorkspace.size(); locus++)
+    FDLSTransProbWorkspace[locus] = 1 - exp(-( correction(Nforcorrection, Sforcorrection, vecRho[locus]) * vecRho[locus]/nchr));
 }
 
 
@@ -1403,6 +1419,7 @@ double HapList::FDLSProb(const Haplotype & h, const vector<ArrayQ *> & Q, int nc
   }
   else{
     int Nloci = h.Nloci();
+    PrepareFDLSWorkspaces(h, nchr, vecRho, Nforcorrection);
     int listlength = PositiveHaps.size();
 
     int workspacecols = usequad ? SS * listlength : listlength;
@@ -1414,7 +1431,7 @@ double HapList::FDLSProb(const Haplotype & h, const vector<ArrayQ *> & Q, int nc
 
     double prob;
     if(!fuzzy)
-      prob = ForwardsAlgorithm( h, Q, nchr, vecRho, Alpha, AlphaSum, usequad,  nmissing, false, vecTheta, Nforcorrection);
+      prob = ForwardsAlgorithm( h, Q, nchr, vecRho, Alpha, AlphaSum, usequad,  nmissing, false, vecTheta, Nforcorrection, true);
     else
       prob = FuzzyForwardsAlgorithm( h, Q, nchr, vecRho, Alpha, AlphaSum, usequad,  nmissing, false, vecTheta, Nforcorrection);
 
@@ -1435,17 +1452,13 @@ double HapList::FDLSProb(const Haplotype & h, const vector<ArrayQ *> & Q, int nc
       // chromosome at locus r
       // ie Beta is version of Alpha, starting at Rhs
       if(!fuzzy)
-	ForwardsAlgorithm( h, Q, nchr, vecRho, Beta, BetaSum, usequad, nmissing, true, vecTheta, Nforcorrection );
+	ForwardsAlgorithm( h, Q, nchr, vecRho, Beta, BetaSum, usequad, nmissing, true, vecTheta, Nforcorrection, true );
       else
 	FuzzyForwardsAlgorithm( h, Q, nchr, vecRho, Beta, BetaSum, usequad, nmissing, true, vecTheta, Nforcorrection );
 
       // do work to compute derivatives
-      vector<double> TransProb = vector<double>(vecRho.size());
-     
+      vector<double> & TransProb = FDLSTransProbWorkspace;
       int Sforcorrection = Nloci;
-      for(int locus=0; locus<TransProb.size(); locus++){
-	TransProb[locus] = 1 - exp(-( correction(Nforcorrection, Sforcorrection, vecRho[locus]) * vecRho[locus]/nchr));
-      }
 
       vector<double>::iterator BetaPointer;
       
@@ -1491,7 +1504,7 @@ double HapList::FDLSProb(const Haplotype & h, const vector<ArrayQ *> & Q, int nc
 // final probability we return is sum over j of Alpha[last locus][j]
 // (note: actually not a probability, unless Freq is a set of counts (with totol nchr))
 
-double HapList::ForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & Q, int nchr,  vector<double> & vecRho, vector< vector<double> > & Alpha, vector<double> & AlphaSum, bool usequad, const vector<int> & ismissing, bool gofromrhs , const vector<double> & vecTheta, int Nforcorrection )
+double HapList::ForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & Q, int nchr,  vector<double> & vecRho, vector< vector<double> > & Alpha, vector<double> & AlphaSum, bool usequad, const vector<int> & ismissing, bool gofromrhs , const vector<double> & vecTheta, int Nforcorrection, bool fdlsinputsready )
 {
  
   if(!usequad && vecTheta.size()==0){
@@ -1500,11 +1513,10 @@ double HapList::ForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & 
   }
 
   int Nloci = h.Nloci();
-  vector<double> TransProb = vector<double>(Nloci - 1);
-  int Sforcorrection = Nloci;
-  
-  for(int locus=0; locus<TransProb.size(); locus++)
-    TransProb[locus] = 1 - exp(-( correction(Nforcorrection, Sforcorrection, vecRho[locus]) * vecRho[locus]/nchr));
+  if(!fdlsinputsready)
+    PrepareFDLSWorkspaces(h, nchr, vecRho, Nforcorrection);
+  vector<double> & TransProb = FDLSTransProbWorkspace;
+  const vector<int> & TargetAlleles = FDLSTargetAllelesWorkspace;
   
   int firstlocus = 0;
   if(gofromrhs)
@@ -1517,7 +1529,7 @@ double HapList::ForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & 
 
   for(vector<ListType::iterator>::iterator hcopy = PositiveHaps.begin(); hcopy!=PositiveHaps.end(); hcopy++){	
     int from = ((*hcopy)->first).get_allele(firstlocus);
-    int targ = h.get_allele(firstlocus);
+    int targ = TargetAlleles[firstlocus];
     if(usequad){
       for(int t = 0; t<SS; t++){ // loop over the SS quadrature points
 	(*AlphaPointer) = ((*hcopy)->second).Freq/nchr * WEIGHTS[t];
@@ -1555,7 +1567,7 @@ double HapList::ForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & 
     
     for(vector<ListType::iterator>:: iterator hcopy = PositiveHaps.begin(); hcopy!=PositiveHaps.end(); hcopy++){	
       int from = ((*hcopy)->first).get_allele(locus);
-      int targ = h.get_allele(locus);
+      int targ = TargetAlleles[locus];
       if(usequad){
 	for(int t=0; t<SS; t++){
 	  *AlphaPointer = (*OldAlphaPointer * (1-TProb) + AlphaSum[previouslocus] * TProb * (((*hcopy)->second).Freq / nchr) * WEIGHTS[t]);

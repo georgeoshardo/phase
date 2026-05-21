@@ -31,6 +31,8 @@ public:
   vector< vector<double> > FDLSBetaWorkspace;
   vector<double> FDLSAlphaSumWorkspace;
   vector<double> FDLSBetaSumWorkspace;
+  vector<int> FDLSTargetAllelesWorkspace;
+  vector<double> FDLSTransProbWorkspace;
   
 public:
   HapList ();
@@ -46,6 +48,7 @@ public:
   void RebasePositiveHapsFrom(const HapList & rhs);
   void ResizeDoubleMatrix(vector< vector<double> > & matrix, int rows, int cols);
   void ClearFDLSWorkspace();
+  void PrepareFDLSWorkspaces(const Haplotype & h, int nchr, vector<double> & vecRho, int Nforcorrection);
   
   ~HapList();
 
@@ -148,7 +151,7 @@ public:
   double SNPSDProb(const Haplotype & h, const vector<double> & diffprobs); 
   double FDLSProb(const Haplotype & h, const vector<ArrayQ *> & Q, int nchr, vector<double> & vecRho, vector<double> & vecRhoDerivs, bool computederivs, bool usequad, vector<int> nmissing = vector<int>(0), const vector<double> & vecTheta = vector<double>(0),int Nforcorrection = 0, bool fuzzy = false );
  
-  double ForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & Q, int nchr, vector<double> & vecRho, vector< vector<double> > & Alpha, vector<double> & AlphaSum, bool usequad, const vector<int> & nmissing , bool gofromrhs = false, const vector<double> & vecTheta = vector<double>(0), int Nforcorrection = 0);
+  double ForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & Q, int nchr, vector<double> & vecRho, vector< vector<double> > & Alpha, vector<double> & AlphaSum, bool usequad, const vector<int> & nmissing , bool gofromrhs = false, const vector<double> & vecTheta = vector<double>(0), int Nforcorrection = 0, bool fdlsinputsready = false);
   double FuzzyForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & Q, int nchr, vector<double> & vecRho, vector< vector<double> > & Alpha, vector<double> & AlphaSum, bool usequad, const vector<int> & nmissing , bool gofromrhs = false, const vector<double> & vecTheta = vector<double>(0), int Nforcorrection = 0);
 
 
