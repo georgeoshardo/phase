@@ -27,6 +27,7 @@ class HapList {
 public:
   ListType  haplist; // list of haplotypes and frequencies
   vector<ListType::iterator> PositiveHaps; // pointers to haps with positive frequency
+  vector< vector<int> > PositiveHapAllelesByLocus;
   vector< vector<double> > FDLSAlphaWorkspace;
   vector< vector<double> > FDLSBetaWorkspace;
   vector<double> FDLSAlphaSumWorkspace;
@@ -181,7 +182,7 @@ inline int HapList::get_positivelistlength(){ return PositiveHaps.size();}
 inline int HapList::get_nloci(){ return haplist.begin()->first.get_nloci();}
 inline int HapList::get_ngroups(){ return haplist.begin()->second.GroupFreq.size();}
 
-inline void HapList::RemoveAll(){ haplist.clear(); ClearFDLSWorkspace();}
+inline void HapList::RemoveAll(){ haplist.clear(); PositiveHapAllelesByLocus.clear(); ClearFDLSWorkspace();}
 
 
 inline void HapList::ClearPseudoCounts(){

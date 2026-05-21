@@ -146,6 +146,7 @@ void HapList::RebasePositiveHapsFrom(const HapList & rhs)
     if(rebased != haplist.end())
       PositiveHaps.push_back(rebased);
   }
+  MakePositiveHaps();
 }
 
 void HapList::ResizeDoubleMatrix(vector< vector<double> > & matrix, int rows, int cols)
@@ -925,6 +926,19 @@ void HapList::MakePositiveHaps()
   for( ListType::iterator h = haplist.begin(); h!=haplist.end(); h++)
     if(h->second.Freq>0)
       PositiveHaps.push_back(h);
+
+  PositiveHapAllelesByLocus.clear();
+  if(PositiveHaps.empty())
+    return;
+
+  int Nloci = PositiveHaps[0]->first.Nloci();
+  PositiveHapAllelesByLocus.resize(Nloci);
+  for(int locus = 0; locus < Nloci; locus++){
+    PositiveHapAllelesByLocus[locus].resize(PositiveHaps.size());
+    int hapindex = 0;
+    for(vector<ListType::iterator>::iterator hcopy = PositiveHaps.begin(); hcopy != PositiveHaps.end(); hcopy++, hapindex++)
+      PositiveHapAllelesByLocus[locus][hapindex] = ((*hcopy)->first).get_allele(locus);
+  }
 }
 
 // use MCMC-based list method to resolve phase in pop
@@ -1527,8 +1541,9 @@ double HapList::ForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & 
   vector<double>::iterator OldAlphaPointer;
   AlphaSum[firstlocus] = 0;
 
-  for(vector<ListType::iterator>::iterator hcopy = PositiveHaps.begin(); hcopy!=PositiveHaps.end(); hcopy++){	
-    int from = ((*hcopy)->first).get_allele(firstlocus);
+  int hapindex = 0;
+  for(vector<ListType::iterator>::iterator hcopy = PositiveHaps.begin(); hcopy!=PositiveHaps.end(); hcopy++, hapindex++){	
+    int from = PositiveHapAllelesByLocus[firstlocus][hapindex];
     int targ = TargetAlleles[firstlocus];
     if(usequad){
       for(int t = 0; t<SS; t++){ // loop over the SS quadrature points
@@ -1565,8 +1580,9 @@ double HapList::ForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & 
     AlphaPointer = Alpha[locus].begin();
     OldAlphaPointer = Alpha[previouslocus].begin();
     
-    for(vector<ListType::iterator>:: iterator hcopy = PositiveHaps.begin(); hcopy!=PositiveHaps.end(); hcopy++){	
-      int from = ((*hcopy)->first).get_allele(locus);
+    hapindex = 0;
+    for(vector<ListType::iterator>:: iterator hcopy = PositiveHaps.begin(); hcopy!=PositiveHaps.end(); hcopy++, hapindex++){	
+      int from = PositiveHapAllelesByLocus[locus][hapindex];
       int targ = TargetAlleles[locus];
       if(usequad){
 	for(int t=0; t<SS; t++){
