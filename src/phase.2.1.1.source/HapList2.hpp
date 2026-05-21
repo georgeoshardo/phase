@@ -54,6 +54,7 @@ public:
   const HapList & operator = (const HapList &);
   void RebasePositiveHapsFrom(const HapList & rhs);
   void ResizeDoubleMatrix(vector< vector<double> > & matrix, int rows, int cols);
+  void ResizeDoubleVector(vector<double> & values, int size);
   void ClearFDLSWorkspace();
   void PrepareFDLSWorkspaces(const Haplotype & h, int nchr, vector<double> & vecRho, int Nforcorrection);
   void PreparePositiveViewForNchr(int nchr);

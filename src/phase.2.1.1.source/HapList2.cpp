@@ -160,6 +160,12 @@ void HapList::ResizeDoubleMatrix(vector< vector<double> > & matrix, int rows, in
   }
 }
 
+void HapList::ResizeDoubleVector(vector<double> & values, int size)
+{
+  if((int) values.size() != size)
+    values.resize(size);
+}
+
 void HapList::ClearFDLSWorkspace()
 {
   FDLSAlphaWorkspace.clear();
@@ -981,7 +987,7 @@ void HapList::PrepareFDLSCommonHitProbs(const vector<ArrayQ *> & Q, int nchr, co
 {
   int listlength = PositiveHaps.size();
   int nloci = targetalleles.size();
-  FDLSCommonHitProbWorkspace.resize(nloci * listlength * SS);
+  ResizeDoubleVector(FDLSCommonHitProbWorkspace, nloci * listlength * SS);
 
   for(int locus = 0; locus < nloci; locus++) {
     int targ = targetalleles[locus];
@@ -1000,8 +1006,8 @@ double HapList::ForwardsAlgorithmCommonObservedUseQuad(const vector<double> & tr
   int nloci = PositiveHapAllelesByLocus.size();
   int width = listlength * SS;
 
-  FDLSCommonAlphaCurrent.resize(width);
-  FDLSCommonAlphaPrevious.resize(width);
+  ResizeDoubleVector(FDLSCommonAlphaCurrent, width);
+  ResizeDoubleVector(FDLSCommonAlphaPrevious, width);
 
   double previoussum = 0;
   for(int hapindex = 0; hapindex < listlength; hapindex++) {
