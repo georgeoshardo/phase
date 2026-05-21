@@ -923,11 +923,19 @@ double HapList::FullDataPseudoLogLikelihood(char method, vector<ArrayQ *> & Q, i
 void HapList::MakePositiveHaps()
 {
   PositiveHaps.clear();
-  for( ListType::iterator h = haplist.begin(); h!=haplist.end(); h++)
-    if(h->second.Freq>0)
+  PositiveHapFreqByIndex.clear();
+
+  for( ListType::iterator h = haplist.begin(); h!=haplist.end(); h++) {
+    if(h->second.Freq>0) {
       PositiveHaps.push_back(h);
+      PositiveHapFreqByIndex.push_back(h->second.Freq);
+    }
+  }
 
   PositiveHapAllelesByLocus.clear();
+  PositiveHapFreqOverNchr.clear();
+  PositiveHapWeightedFreqOverNchr.clear();
+
   if(PositiveHaps.empty())
     return;
 
@@ -938,6 +946,22 @@ void HapList::MakePositiveHaps()
     int hapindex = 0;
     for(vector<ListType::iterator>::iterator hcopy = PositiveHaps.begin(); hcopy != PositiveHaps.end(); hcopy++, hapindex++)
       PositiveHapAllelesByLocus[locus][hapindex] = ((*hcopy)->first).get_allele(locus);
+  }
+}
+
+void HapList::PreparePositiveViewForNchr(int nchr)
+{
+  PositiveHapFreqOverNchr.resize(PositiveHapFreqByIndex.size());
+  PositiveHapWeightedFreqOverNchr.resize(PositiveHapFreqByIndex.size() * SS);
+
+  int weightedindex = 0;
+  for(size_t hapindex = 0; hapindex < PositiveHapFreqByIndex.size(); hapindex++) {
+    double freqovernchr = PositiveHapFreqByIndex[hapindex] / nchr;
+    PositiveHapFreqOverNchr[hapindex] = freqovernchr;
+    for(int t = 0; t < SS; t++) {
+      PositiveHapWeightedFreqOverNchr[weightedindex] = freqovernchr * WEIGHTS[t];
+      weightedindex++;
+    }
   }
 }
 
@@ -1529,6 +1553,7 @@ double HapList::ForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & 
   int Nloci = h.Nloci();
   if(!fdlsinputsready)
     PrepareFDLSWorkspaces(h, nchr, vecRho, Nforcorrection);
+  PreparePositiveViewForNchr(nchr);
   vector<double> & TransProb = FDLSTransProbWorkspace;
   const vector<int> & TargetAlleles = FDLSTargetAllelesWorkspace;
   
@@ -1547,14 +1572,14 @@ double HapList::ForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & 
     int targ = TargetAlleles[firstlocus];
     if(usequad){
       for(int t = 0; t<SS; t++){ // loop over the SS quadrature points
-	(*AlphaPointer) = ((*hcopy)->second).Freq/nchr * WEIGHTS[t];
+	(*AlphaPointer) = PositiveHapWeightedFreqOverNchr[hapindex * SS + t];
 	if(ismissing[firstlocus]==0)
 	  (*AlphaPointer) *= PrHitTarg(firstlocus, nchr, t, from, targ, Q);
 	AlphaSum[firstlocus] += (*AlphaPointer);
 	AlphaPointer++;
       }
     } else {
-      (*AlphaPointer) = ((*hcopy)->second).Freq/nchr;
+      (*AlphaPointer) = PositiveHapFreqOverNchr[hapindex];
       if(ismissing[firstlocus]==0)
 	(*AlphaPointer) *= PrHitTarg(nchr, from, targ, vecTheta[firstlocus] );
       AlphaSum[firstlocus] += (*AlphaPointer);
@@ -1586,7 +1611,7 @@ double HapList::ForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & 
       int targ = TargetAlleles[locus];
       if(usequad){
 	for(int t=0; t<SS; t++){
-	  *AlphaPointer = (*OldAlphaPointer * (1-TProb) + AlphaSum[previouslocus] * TProb * (((*hcopy)->second).Freq / nchr) * WEIGHTS[t]);
+	  *AlphaPointer = (*OldAlphaPointer * (1-TProb) + AlphaSum[previouslocus] * TProb * PositiveHapWeightedFreqOverNchr[hapindex * SS + t]);
 	  if (ismissing[locus]==0)
 	    *AlphaPointer *= PrHitTarg(locus, nchr, t, from, targ, Q);
 	  AlphaSum[locus] += *AlphaPointer;
@@ -1595,7 +1620,7 @@ double HapList::ForwardsAlgorithm(const Haplotype & h, const vector<ArrayQ *> & 
 	}
       }
       else{
-	*AlphaPointer = (*OldAlphaPointer * (1-TProb) + AlphaSum[previouslocus] * TProb * (((*hcopy)->second).Freq / nchr));
+	*AlphaPointer = (*OldAlphaPointer * (1-TProb) + AlphaSum[previouslocus] * TProb * PositiveHapFreqOverNchr[hapindex]);
 	if (ismissing[locus]==0)
 	  *AlphaPointer *= PrHitTarg(nchr, from, targ, vecTheta[locus]);
 	AlphaSum[locus] += *AlphaPointer;

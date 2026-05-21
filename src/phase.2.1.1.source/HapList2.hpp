@@ -28,6 +28,9 @@ public:
   ListType  haplist; // list of haplotypes and frequencies
   vector<ListType::iterator> PositiveHaps; // pointers to haps with positive frequency
   vector< vector<int> > PositiveHapAllelesByLocus;
+  vector<double> PositiveHapFreqByIndex;
+  vector<double> PositiveHapFreqOverNchr;
+  vector<double> PositiveHapWeightedFreqOverNchr;
   vector< vector<double> > FDLSAlphaWorkspace;
   vector< vector<double> > FDLSBetaWorkspace;
   vector<double> FDLSAlphaSumWorkspace;
@@ -50,6 +53,7 @@ public:
   void ResizeDoubleMatrix(vector< vector<double> > & matrix, int rows, int cols);
   void ClearFDLSWorkspace();
   void PrepareFDLSWorkspaces(const Haplotype & h, int nchr, vector<double> & vecRho, int Nforcorrection);
+  void PreparePositiveViewForNchr(int nchr);
   
   ~HapList();
 
@@ -182,7 +186,7 @@ inline int HapList::get_positivelistlength(){ return PositiveHaps.size();}
 inline int HapList::get_nloci(){ return haplist.begin()->first.get_nloci();}
 inline int HapList::get_ngroups(){ return haplist.begin()->second.GroupFreq.size();}
 
-inline void HapList::RemoveAll(){ haplist.clear(); PositiveHapAllelesByLocus.clear(); ClearFDLSWorkspace();}
+inline void HapList::RemoveAll(){ haplist.clear(); PositiveHaps.clear(); PositiveHapAllelesByLocus.clear(); PositiveHapFreqByIndex.clear(); PositiveHapFreqOverNchr.clear(); PositiveHapWeightedFreqOverNchr.clear(); ClearFDLSWorkspace();}
 
 
 inline void HapList::ClearPseudoCounts(){
