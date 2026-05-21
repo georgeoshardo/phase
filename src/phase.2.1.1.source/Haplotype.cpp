@@ -80,7 +80,7 @@ void Haplotype::print_haplotype(ostream & ostr, const vector<int> * coding) cons
 }
 
 
-int NDiff(Haplotype h1, Haplotype h2){ // finds number of diffs
+int NDiff(const Haplotype & h1, const Haplotype & h2){ // finds number of diffs
   int d=0;
   for(int l = 0; l < h1.get_nloci(); l++){
     d+= h1.get_allele(l) != h2.get_allele(l); 

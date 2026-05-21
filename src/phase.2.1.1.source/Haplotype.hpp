@@ -153,7 +153,7 @@ inline int Haplotype::get_printedlen() const
 
 
 
-int NDiff(Haplotype h1, Haplotype h2);
+int NDiff(const Haplotype & h1, const Haplotype & h2);
 
 
 #endif
