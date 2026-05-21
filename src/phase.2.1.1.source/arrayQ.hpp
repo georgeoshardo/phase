@@ -21,6 +21,9 @@ class ArrayQ {
     // Priave copy constructor, this disable pass by value.
     // We only need one Q anyway.
 
+    void FreeArray();
+    void AllocateArray(int newnchr, int newnalleles);
+
     // Boundary checking when debugging
     // Return 0 when no error
     int check_bound (int, int, int, int) const;
@@ -35,7 +38,8 @@ public:
              int NInd,                 // Number of Individuals
              double theta ,
 	     double delta);
-    
+
+  void Initialize(char LociType, int NInd, double theta, double delta);
   ~ArrayQ ();
   // Return const reference so that changine the elements this way
   // is not allowed.

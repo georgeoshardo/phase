@@ -15,30 +15,72 @@
 
 using namespace std;
 
+void ArrayQ::FreeArray()
+{
+  if(!array)
+    return;
+
+  for (int n = 0; n < nchr; ++n) {
+    for (int s = 0; s < SS; ++s) {
+      for (int k = 0; k < nalleles; ++k) {
+	delete [] array[n][s][k];
+      }
+      delete [] array[n][s];
+    }
+    delete [] array[n];
+  }
+  delete [] array;
+  array = NULL;
+  nchr = 0;
+  nalleles = 0;
+}
+
+void ArrayQ::AllocateArray(int newnchr, int newnalleles)
+{
+  FreeArray();
+  nchr = newnchr;
+  nalleles = newnalleles;
+
+  array = new double *** [ nchr ];
+  for (int n = 0; n < nchr; ++n) {
+    array[n] = new double ** [ SS ];
+    for (int s = 0; s < SS; ++s) {
+      array[n][s] = new double * [ nalleles ];
+      for (int k = 0; k < nalleles; ++k) {
+	array[n][s][k] = new double [ nalleles ];
+      }
+    }
+  }
+}
+
+void ArrayQ::Initialize(char LociType, int NInd, double theta, double delta)
+{
+  int newnalleles = 2;
+  if (LociType == 'M')
+    newnalleles = KMAX;
+
+  AllocateArray(2 * NInd, newnalleles);
+  CalcQ(theta, delta);
+}
 
 // default constructor
 ArrayQ::ArrayQ ():
   nchr(0),
-  nalleles(),
+  nalleles(0),
   array(NULL)
 {  
 }
 
 // copy constructor
 ArrayQ::ArrayQ (const ArrayQ & q2) :
-  nchr(q2.nchr),
-  nalleles(q2.nalleles)
+  nchr(0),
+  nalleles(0),
+  array(NULL)
 {
-// Allocate memory for array.
-
-  array = new double *** [ nchr ];
+  AllocateArray(q2.nchr, q2.nalleles);
   for (int n = 0; n < nchr; ++n) {
-    //for (int n = nchr-4; n < nchr; ++n) {
-    array[n] = new double ** [ SS ];
     for (int s = 0; s < SS; ++s) {
-      array[n][s] = new double * [ nalleles ];
       for (int k = 0; k < nalleles; ++k) {
-	array[n][s][k] = new double [ nalleles ];
 	for(int j=0; j< nalleles; j++)
 	  array[n][s][k][j] = q2.array[n][s][k][j];
       }
@@ -49,68 +91,22 @@ ArrayQ::ArrayQ (const ArrayQ & q2) :
 ArrayQ::ArrayQ ( const char LociType,          // Loci Type
                  int NInd,                         // Number of Individuals
                  const double theta,
-		 const double delta) : nchr(2*NInd)
+		 const double delta) :
+  nchr(0),
+  nalleles(0),
+  array(NULL)
 {
-    nalleles = 2;
-    if ( LociType == 'M' ) nalleles = KMAX;
-    // Allocate memory for array.
-    //cout << "Allocating Memory for Q" << endl;
-    //cout << "nchr = " << nchr << endl;
-
-    array = new double *** [ nchr ];
-    // For microsatelites, the number of alleles is
-    // set to be the maximum number allowed.
-    for (int n = 0; n < nchr; ++n) {
-      //for (int n = nchr-4; n < nchr; ++n) {
-      array[n] = new double ** [ SS ];
-      for (int s = 0; s < SS; ++s) {
-	array[n][s] = new double * [ nalleles ];
-	for (int k = 0; k < nalleles; ++k) {
-	  array[n][s][k] = new double [ nalleles ];
-	}
-      }
-    }
-
-    //cout << "Memory allocation for Q done" << endl;
-    // Calculate Q
-    CalcQ ( theta, delta );
+    Initialize(LociType, NInd, theta, delta);
 }
 
 const ArrayQ & ArrayQ::operator=(const ArrayQ & rhs)
 {
-  
-  if(array){
-    //cout << "Deleting Old Q" << endl;
-    //cout << "NLoci : " << nloci << endl;    
-    //for (int n = nchr-4; n < nchr; ++n) {
+  if(this != &rhs){
+    FreeArray();
+    AllocateArray(rhs.nchr, rhs.nalleles);
     for (int n = 0; n < nchr; ++n) {
       for (int s = 0; s < SS; ++s) {
 	for (int k = 0; k < nalleles; ++k) {
-	  delete [] array[n][s][k];
-	}
-	delete [] array[n][s];
-      }
-      delete [] array[n];
-    }
-    delete [] array;
-    //cout << "Done Deleting old Q" << endl;
-  }
-
-  if(this != &rhs){    
-    nchr = rhs.nchr;
-    nalleles = rhs.nalleles;
-
-    //cout << "Now reserving memory for new Q" << endl;    
-    //cout << "nchr = " << nchr << endl;
-    
-    array = new double *** [ nchr ];
-    for (int n = 0; n < nchr; ++n) {
-      //for (int n = nchr-4; n < nchr; ++n) {
-      array[n] = new double ** [ SS ];
-      for (int s = 0; s < SS; ++s) {
-	array[n][s] = new double * [ nalleles ];
-	for (int k = 0; k < nalleles; ++k) {
-	  array[n][s][k] = new double [ nalleles ];
 	  for(int j=0; j< nalleles; j++)
 	    array[n][s][k][j] = rhs.array[n][s][k][j];
 	}
@@ -122,20 +118,7 @@ const ArrayQ & ArrayQ::operator=(const ArrayQ & rhs)
 
 ArrayQ::~ArrayQ ( )
 {
-  //cout << "DELETING Q" << endl;
-  //cout << "nloci = " << nloci << endl;
-  //cout << "nchr = " << nchr << endl;
-  //for (int n = nchr-4; n < nchr; ++n) {
-  for (int n = 0; n < nchr; ++n) {
-    for (int s = 0; s < SS; ++s) {
-      for (int k = 0; k < nalleles; ++k) {
-	delete [] array[n][s][k];
-      }
-      delete [] array[n][s];
-    }
-    delete [] array[n];
-  }
-  delete [] array;
+  FreeArray();
 }
 
 // Private functions
@@ -191,6 +174,27 @@ void ArrayQ::CalcQ (double theta, double delta)
   TNT::Matrix<double> Qtemp;
   double lambda = 0.0;
   double ptemp  = 0.0;
+
+  TNT::Matrix<double> PMS;
+  vector <TNT::Matrix<double> > PMSpower;
+  if (nalleles != 2) {
+    PMS = TNT::Matrix<double> (KMAX, KMAX, delta/KMAX);
+    for (int k = 1; k < KMAX - 1; ++k) {
+      PMS[k][k-1] += (1-delta)*0.5;
+      PMS[k][k+1] += (1-delta)*0.5;
+    }
+    PMS[0][1] += 1.0*(1-delta);
+    PMS[KMAX-1][KMAX-2] += 1.0*(1-delta);
+
+    PMSpower = vector <TNT::Matrix<double> > ( NPOWER );
+    PMSpower[0] = TNT::Matrix<double> (KMAX, KMAX, 0.0);
+    for (int i = 0; i < KMAX; ++i)
+      PMSpower[0][i][i] = 1.0;
+    for (int m = 1; m < NPOWER; ++m) {
+      PMSpower[m] = matmult ( PMSpower[m-1], PMS );
+    }
+  }
+
   // Q[n] corresponds to calculating Pr(n+1th chr | first n)
   // i.e. Pr(chr n | chr 0,...,n-1)
   //for (int n = nchr-4; n < nchr; ++n) {
@@ -209,24 +213,6 @@ void ArrayQ::CalcQ (double theta, double delta)
 	  Qtemp += PSNpower[m] * ptemp;
 	}
       } else { // MSs
-	
-	//set up mutation matrix
-	TNT::Matrix<double> PMS (KMAX, KMAX, delta/KMAX);
-	for (int k = 1; k < KMAX - 1; ++k) {
-	  PMS[k][k-1] += (1-delta)*0.5;
-	  PMS[k][k+1] += (1-delta)*0.5;
-	}
-	PMS[0][1] +=1.0*(1-delta);
-	PMS[KMAX-1][KMAX-2] += 1.0*(1-delta);
-	
-	// Set up powers of PMS
-	vector <TNT::Matrix<double> > PMSpower ( NPOWER );
-	PMSpower[0] = TNT::Matrix<double> (KMAX, KMAX, 0.0);
-	for (int i = 0; i < KMAX; ++i) PMSpower[0][i][i] = 1.0;
-	for (int m = 1; m < NPOWER; ++m) {
-	  PMSpower[m] = matmult ( PMSpower[m-1], PMS );
-	}
-		  		  
 	Qtemp = TNT::Matrix<double> (KMAX, KMAX, 0.0);
 	for (int m = 0; m < NPOWER; ++m) {
 	  ptemp = pow(lambda, m) * exp(-lambda) / 

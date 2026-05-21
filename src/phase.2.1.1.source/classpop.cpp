@@ -739,7 +739,7 @@ void ClassPop::initialize ( istream & istr_known, istream & istr_init, int known
     cerr << "Locus " << setw(5) << (r+1) << "\033[A" << endl;
     //cer << "; Theta = " << vecTheta[r] << endl;
     if(loci_type[r] == 'M'){
-      Qvalues[r] = ArrayQ(loci_type[r], pop.size()+1, vecTheta[r], vecDelta[r] );
+      Qvalues[r].Initialize(loci_type[r], pop.size()+1, vecTheta[r], vecDelta[r]);
       Qptr[r] = &Qvalues[r];
     } else
       Qptr[r] = &QSNP;
