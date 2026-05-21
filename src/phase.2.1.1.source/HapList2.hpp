@@ -33,6 +33,9 @@ public:
   vector<double> PositiveHapWeightedFreqOverNchr;
   vector< vector<double> > FDLSAlphaWorkspace;
   vector< vector<double> > FDLSBetaWorkspace;
+  vector<double> FDLSCommonAlphaCurrent;
+  vector<double> FDLSCommonAlphaPrevious;
+  vector<double> FDLSCommonHitProbWorkspace;
   vector<double> FDLSAlphaSumWorkspace;
   vector<double> FDLSBetaSumWorkspace;
   vector<int> FDLSTargetAllelesWorkspace;
@@ -54,6 +57,9 @@ public:
   void ClearFDLSWorkspace();
   void PrepareFDLSWorkspaces(const Haplotype & h, int nchr, vector<double> & vecRho, int Nforcorrection);
   void PreparePositiveViewForNchr(int nchr);
+  bool IsAllObserved(const vector<int> & ismissing) const;
+  void PrepareFDLSCommonHitProbs(const vector<ArrayQ *> & Q, int nchr, const vector<int> & targetalleles);
+  double ForwardsAlgorithmCommonObservedUseQuad(const vector<double> & transprob);
   
   ~HapList();
 

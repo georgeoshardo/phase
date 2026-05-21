@@ -164,6 +164,9 @@ void HapList::ClearFDLSWorkspace()
 {
   FDLSAlphaWorkspace.clear();
   FDLSBetaWorkspace.clear();
+  FDLSCommonAlphaCurrent.clear();
+  FDLSCommonAlphaPrevious.clear();
+  FDLSCommonHitProbWorkspace.clear();
   FDLSAlphaSumWorkspace.clear();
   FDLSBetaSumWorkspace.clear();
   FDLSTargetAllelesWorkspace.clear();
@@ -965,6 +968,76 @@ void HapList::PreparePositiveViewForNchr(int nchr)
   }
 }
 
+bool HapList::IsAllObserved(const vector<int> & ismissing) const
+{
+  for(vector<int>::const_iterator missing = ismissing.begin(); missing != ismissing.end(); missing++) {
+    if(*missing != 0)
+      return false;
+  }
+  return true;
+}
+
+void HapList::PrepareFDLSCommonHitProbs(const vector<ArrayQ *> & Q, int nchr, const vector<int> & targetalleles)
+{
+  int listlength = PositiveHaps.size();
+  int nloci = targetalleles.size();
+  FDLSCommonHitProbWorkspace.resize(nloci * listlength * SS);
+
+  for(int locus = 0; locus < nloci; locus++) {
+    int targ = targetalleles[locus];
+    for(int hapindex = 0; hapindex < listlength; hapindex++) {
+      int from = PositiveHapAllelesByLocus[locus][hapindex];
+      int base = (locus * listlength + hapindex) * SS;
+      for(int t = 0; t < SS; t++)
+	FDLSCommonHitProbWorkspace[base + t] = PrHitTarg(locus, nchr, t, from, targ, Q);
+    }
+  }
+}
+
+double HapList::ForwardsAlgorithmCommonObservedUseQuad(const vector<double> & transprob)
+{
+  int listlength = PositiveHaps.size();
+  int nloci = PositiveHapAllelesByLocus.size();
+  int width = listlength * SS;
+
+  FDLSCommonAlphaCurrent.resize(width);
+  FDLSCommonAlphaPrevious.resize(width);
+
+  double previoussum = 0;
+  for(int hapindex = 0; hapindex < listlength; hapindex++) {
+    int weightedbase = hapindex * SS;
+    int hitbase = hapindex * SS;
+    for(int t = 0; t < SS; t++) {
+      double value = PositiveHapWeightedFreqOverNchr[weightedbase + t] * FDLSCommonHitProbWorkspace[hitbase + t];
+      FDLSCommonAlphaPrevious[weightedbase + t] = value;
+      previoussum += value;
+    }
+  }
+
+  for(int locus = 1; locus < nloci; locus++) {
+    double currentsum = 0;
+    double tprob = transprob[locus - 1];
+    double stayprob = 1 - tprob;
+    int locusbase = locus * width;
+
+    for(int hapindex = 0; hapindex < listlength; hapindex++) {
+      int weightedbase = hapindex * SS;
+      for(int t = 0; t < SS; t++) {
+	int idx = weightedbase + t;
+	double value = FDLSCommonAlphaPrevious[idx] * stayprob + previoussum * tprob * PositiveHapWeightedFreqOverNchr[idx];
+	value *= FDLSCommonHitProbWorkspace[locusbase + idx];
+	FDLSCommonAlphaCurrent[idx] = value;
+	currentsum += value;
+      }
+    }
+
+    FDLSCommonAlphaPrevious.swap(FDLSCommonAlphaCurrent);
+    previoussum = currentsum;
+  }
+
+  return previoussum;
+}
+
 // use MCMC-based list method to resolve phase in pop
 // Only haplotypes in the list (plus those in the current guess)
 //  are considered possible
@@ -1458,6 +1531,12 @@ double HapList::FDLSProb(const Haplotype & h, const vector<ArrayQ *> & Q, int nc
   else{
     int Nloci = h.Nloci();
     PrepareFDLSWorkspaces(h, nchr, vecRho, Nforcorrection);
+    if(!computederivs && !fuzzy && usequad && IsAllObserved(nmissing)) {
+      PreparePositiveViewForNchr(nchr);
+      PrepareFDLSCommonHitProbs(Q, nchr, FDLSTargetAllelesWorkspace);
+      return ForwardsAlgorithmCommonObservedUseQuad(FDLSTransProbWorkspace);
+    }
+
     int listlength = PositiveHaps.size();
 
     int workspacecols = usequad ? SS * listlength : listlength;
