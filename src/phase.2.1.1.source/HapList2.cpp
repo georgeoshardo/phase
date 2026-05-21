@@ -133,6 +133,7 @@ const HapList & HapList::operator=(const HapList & rhs)
   if(this != &rhs){
     this->haplist = ListType(rhs.haplist);
     RebasePositiveHapsFrom(rhs);
+    ClearFDLSWorkspace();
   }
   return *this;
 }
@@ -145,6 +146,25 @@ void HapList::RebasePositiveHapsFrom(const HapList & rhs)
     if(rebased != haplist.end())
       PositiveHaps.push_back(rebased);
   }
+}
+
+void HapList::ResizeDoubleMatrix(vector< vector<double> > & matrix, int rows, int cols)
+{
+  if(matrix.size() != rows)
+    matrix.resize(rows);
+
+  for(int r = 0; r < rows; r++){
+    if(matrix[r].size() != cols)
+      matrix[r].resize(cols);
+  }
+}
+
+void HapList::ClearFDLSWorkspace()
+{
+  FDLSAlphaWorkspace.clear();
+  FDLSBetaWorkspace.clear();
+  FDLSAlphaSumWorkspace.clear();
+  FDLSBetaSumWorkspace.clear();
 }
 
 
@@ -1385,8 +1405,11 @@ double HapList::FDLSProb(const Haplotype & h, const vector<ArrayQ *> & Q, int nc
     int Nloci = h.Nloci();
     int listlength = PositiveHaps.size();
 
-    vector< vector<double> > Alpha( vector< vector<double> > (Nloci, vector<double>(SS*listlength,0.0)) );
-    vector<double> AlphaSum( Nloci );
+    int workspacecols = usequad ? SS * listlength : listlength;
+    ResizeDoubleMatrix(FDLSAlphaWorkspace, Nloci, workspacecols);
+    FDLSAlphaSumWorkspace.resize(Nloci);
+    vector< vector<double> > & Alpha = FDLSAlphaWorkspace;
+    vector<double> & AlphaSum = FDLSAlphaSumWorkspace;
     vector<double>::iterator AlphaPointer;
 
     double prob;
@@ -1401,8 +1424,10 @@ double HapList::FDLSProb(const Haplotype & h, const vector<ArrayQ *> & Q, int nc
     // final probability we return is sum over j of Alpha[last locus][j]
   
     if(computederivs){
-      vector< vector<double> > Beta( vector< vector<double> > (Nloci, vector<double>(SS*listlength,0.0)) );
-      vector<double> BetaSum (Nloci);
+      ResizeDoubleMatrix(FDLSBetaWorkspace, Nloci, workspacecols);
+      FDLSBetaSumWorkspace.resize(Nloci);
+      vector< vector<double> > & Beta = FDLSBetaWorkspace;
+      vector<double> & BetaSum = FDLSBetaSumWorkspace;
   
       //Beta[r][j] = Pr(Ylastlocus...Y(lastlocus -r) and X(lastlocus-r) = j), where Yr..Ylastlocus
       // are observed
