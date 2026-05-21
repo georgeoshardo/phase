@@ -22,9 +22,10 @@ HapList::HapList () :
 // copy constructor
 HapList::HapList (const HapList & h2):
   haplist ( h2.haplist),
-  PositiveHaps ( h2.PositiveHaps)
+  PositiveHaps ()
 {
   NHL++;
+  RebasePositiveHapsFrom(h2);
 }
 
 // read a haplist in from a file
@@ -131,9 +132,19 @@ const HapList & HapList::operator=(const HapList & rhs)
 {
   if(this != &rhs){
     this->haplist = ListType(rhs.haplist);
-    this->PositiveHaps = vector<ListType::iterator>(rhs.PositiveHaps);
+    RebasePositiveHapsFrom(rhs);
   }
   return *this;
+}
+
+void HapList::RebasePositiveHapsFrom(const HapList & rhs)
+{
+  PositiveHaps.clear();
+  for(vector<ListType::iterator>::const_iterator h = rhs.PositiveHaps.begin(); h != rhs.PositiveHaps.end(); h++){
+    ListType::iterator rebased = haplist.find((*h)->first);
+    if(rebased != haplist.end())
+      PositiveHaps.push_back(rebased);
+  }
 }
 
 

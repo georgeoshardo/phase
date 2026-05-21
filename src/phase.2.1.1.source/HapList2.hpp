@@ -39,6 +39,7 @@ public:
   
  
   const HapList & operator = (const HapList &);
+  void RebasePositiveHapsFrom(const HapList & rhs);
   
   ~HapList();
 
