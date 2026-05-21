@@ -14,3 +14,9 @@ The representative fixture is an untracked local 73-individual, 81-locus mixed `
 | Opt-in `make fast` target | `-d1 -MR0`, `20 1 20` | 30.21 | 28.00 | Passed default-vs-fast `-MS`, `-MR0` fixed-seed checks |
 | Final default source changes | `-d1 -MR0`, `20 1 20` | 32.47 | 29.52 | Passed final `-MS`, `-MR0`, `-MQ` fixed-seed checks |
 | Final default source changes | `-d1 -MR0`, `100 1 100` | 96.04 | 86.95 | Passed final `-MS`, `-MR0`, `-MQ` fixed-seed checks |
+| PLAN 2 ArrayQ setup reuse | `-d1 -MR0`, `20 1 20` | 29.73 | 13.56 | Passed `-MS`, `-MR0`, `-MQ` fixed-seed checks |
+| PLAN 2 FDLS transition inputs | `-d1 -MR0`, `100 1 100` | 70.38 | 68.30 | Passed `-MS`, `-MR0`, `-MQ` fixed-seed checks |
+| PLAN 2 positive hap allele cache | `-d1 -MR0`, `100 1 100` | 67.98 | 69.22 | Passed `-MS`, `-MR0`, `-MQ` fixed-seed checks |
+| PLAN 2 vector probability cache | `-d1 -MR0`, `100 1 100` | 69.37 | 69.28 | Passed `-MS`, `-MR0`, `-MQ` fixed-seed checks |
+| PLAN 2 final source changes | `-d1 -MR0`, `20 1 20` | 30.20 | 13.20 | Passed final fixed-seed checks |
+| PLAN 2 final source changes | `-d1 -MR0`, `100 1 100` | 86.34 | 69.01 | Passed final fixed-seed checks |
