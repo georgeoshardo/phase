@@ -26,6 +26,32 @@ using namespace std;
 vector<ArrayQ> ClassPop::Qvalues;
 ArrayQ ClassPop::QSNP;
 
+struct HapProbCacheEntry {
+  const Haplotype * hap;
+  double prob;
+};
+
+static int FindHapProbCacheEntry(const vector<HapProbCacheEntry> & cache, const Haplotype * hap)
+{
+  for(int i = 0; i < cache.size(); i++)
+    if(cache[i].hap == hap)
+      return i;
+  return -1;
+}
+
+static double GetCachedHapProb(vector<HapProbCacheEntry> & cache, const Haplotype * hap, HapList & haplist, char method, vector<ArrayQ *> & Qptr, int nchrminus2, vector<double> & vecRho, const vector<int> & no_missing, bool ALLSNP, const vector<double> & vecdiffprob)
+{
+  int pos = FindHapProbCacheEntry(cache, hap);
+  if(pos >= 0)
+    return cache[pos].prob;
+
+  HapProbCacheEntry entry;
+  entry.hap = hap;
+  entry.prob = haplist.CalcProb(*hap, method, Qptr, nchrminus2, vecRho, 0, no_missing, ALLSNP, vecdiffprob);
+  cache.push_back(entry);
+  return entry.prob;
+}
+
 // {{{ Constructor and destructors
 
 ClassPop::ClassPop () :
@@ -3936,26 +3962,15 @@ double ClassPop::HapListMCMCResolvePhaseRemove(map<string,int> & cmds, int Niter
 	      // rather than multiplying probs (adding gives more weight to
 	      // configurations where only one of the 2 haps has high prob
 	      const vector<int> no_missing;
-	      map<const Haplotype *, double> probcache;
+	      vector<HapProbCacheEntry> probcache;
 
 	      for(vector< pair<ListType::iterator,ListType::iterator> >::iterator hpair = index[ind].begin(); hpair != index[ind].end(); hpair++){
 			
 		const Haplotype * hap1 = &((*hpair).first->first);
 		const Haplotype * hap2 = &((*hpair).second->first);
 
-		pair<map<const Haplotype *, double>::iterator, bool> cached1 =
-		  probcache.insert(pair<const Haplotype *, double>(hap1, 0));
-		if(cached1.second){
-		  cached1.first->second = haplist.CalcProb(*hap1,method,Qptr,nchrminus2,vecRho,0, no_missing, ALLSNP, vecdiffprob);
-		}
-		double prob1 = cached1.first->second;
-
-		pair<map<const Haplotype *, double>::iterator, bool> cached2 =
-		  probcache.insert(pair<const Haplotype *, double>(hap2, 0));
-		if(cached2.second){
-		  cached2.first->second = haplist.CalcProb(*hap2,method,Qptr,nchrminus2,vecRho,0, no_missing, ALLSNP, vecdiffprob);
-		}
-		double prob2 = cached2.first->second;
+		double prob1 = GetCachedHapProb(probcache, hap1, haplist, method, Qptr, nchrminus2, vecRho, no_missing, ALLSNP, vecdiffprob);
+		double prob2 = GetCachedHapProb(probcache, hap2, haplist, method, Qptr, nchrminus2, vecRho, no_missing, ALLSNP, vecdiffprob);
 			
 		double p = prob1;
 	if(addprobs)
@@ -4177,24 +4192,13 @@ double ClassPop::HapListMCMCResolvePhaseRemove(map<string,int> & cmds, int Niter
 	      double sumprob = 0;
 	      vector<double> Prob;
 	      const vector<int> no_missing;
-	      map<const Haplotype *, double> probcache;
+	      vector<HapProbCacheEntry> probcache;
 	      for(vector< pair<ListType::iterator,ListType::iterator> >::iterator hpair = index[ind].begin(); hpair != index[ind].end(); hpair++){
 		const Haplotype * hap1 = &((*hpair).first->first);
 		const Haplotype * hap2 = &((*hpair).second->first);
 
-		pair<map<const Haplotype *, double>::iterator, bool> cached1 =
-		  probcache.insert(pair<const Haplotype *, double>(hap1, 0));
-		if(cached1.second){
-		  cached1.first->second = haplist.CalcProb(*hap1,method,Qptr,nchrminus2,vecRho,0, no_missing, ALLSNP, vecdiffprob);
-		}
-		double prob1 = cached1.first->second;
-
-		pair<map<const Haplotype *, double>::iterator, bool> cached2 =
-		  probcache.insert(pair<const Haplotype *, double>(hap2, 0));
-		if(cached2.second){
-		  cached2.first->second = haplist.CalcProb(*hap2,method,Qptr,nchrminus2,vecRho,0, no_missing, ALLSNP, vecdiffprob);
-		}
-		double prob2 = cached2.first->second;
+		double prob1 = GetCachedHapProb(probcache, hap1, haplist, method, Qptr, nchrminus2, vecRho, no_missing, ALLSNP, vecdiffprob);
+		double prob2 = GetCachedHapProb(probcache, hap2, haplist, method, Qptr, nchrminus2, vecRho, no_missing, ALLSNP, vecdiffprob);
 
 		double factor = (2-((*hpair).first == (*hpair).second)); // take acount of factor of 2 for case where there are missing positions
 	double p = factor * prob1 * prob2;
