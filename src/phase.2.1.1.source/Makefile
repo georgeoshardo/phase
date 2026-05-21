@@ -1,5 +1,6 @@
 SHELL   = sh
 CXX     = g++
+CC      ?= cc
 INCLUDE = -I. -I..
 
 #CFLAGS  = -g -O4 -Wall -W -Wno-sign-compare -pedantic -DDEBUG=5   $(INCLUDE)
@@ -12,22 +13,32 @@ INCLUDE = -I. -I..
 #CFLAGS = -O2  $(INCLUDE)
 #CFLAGS = -g -a -O2 -pg -DNDEBUG $(INCLUDE)
 
-DEFAULTFLAGS =  -O2 -DBIGDATASETS $(INCLUDE)
+OPTFLAGS ?= -O2
+COPTFLAGS ?= $(OPTFLAGS)
+FASTOPTFLAGS ?= -O3 -DNDEBUG -flto
+FASTLDFLAGS ?= -flto
+DEFAULTFLAGS = $(OPTFLAGS) -DBIGDATASETS $(INCLUDE)
 #DEFAULTFLAGS =  -g -O2 -DBIGDATASETS -DDMALLOC $(INCLUDE)
 #DEFAULTFLAGS =  -g -pg -O2 -DBIGDATASETS $(INCLUDE)
-BIGFLAGS = -O2 -DBIGDATASETS $(INCLUDE)
-SMLFLAGS = -O2 $(INCLUDE)
+FASTFLAGS = $(FASTOPTFLAGS) -DBIGDATASETS $(INCLUDE)
+BIGFLAGS = $(OPTFLAGS) -DBIGDATASETS $(INCLUDE)
+SMLFLAGS = $(OPTFLAGS) $(INCLUDE)
 DEBUGFLAGS = -g -DDEBUG=5 -DCHECK_BOUNDARY $(INCLUDE)
 
 #LDFLAGS = -L../crand/ -lcrand -lm -ldmallocxx
 LDFLAGS = -lm
 #LDFLAGS = /usr/lib/libm.a -static 
 
+.PHONY: all test big small debug fast clean ultraclean strip tags TAGS
+
 .SUFFIXES: 
 .SUFFIXES: .cpp .o .c
 
 .cpp.o:
 	$(CXX) $(DEFAULTFLAGS) -c $<
+
+.c.o:
+	$(CC) $(COPTFLAGS) -c $<
 
 testSNPHAPOBJ = testSNPHaplotype.o SNPHaplotype.o
 testHAPOBJ = testHaplotype.o indnode.o utility.o arrayQ.o arrayCC.o arrayDiffProb.o arrayDiploidDiffProb.o arrayDiffCount.o Haplotype.o classpop.o HapList2.o arrayFF.o 
@@ -38,11 +49,17 @@ HDR = indnode.hpp classpop.hpp constants.hpp arrayQ.hpp utility.hpp arrayFF.hpp 
 PHASE : $(OBJ)
 	$(CXX) $(DEFAULTFLAGS) -I. -I.. $(OBJ) -o $@  $(LDFLAGS)
 big : clean
-	@$(MAKE) PHASE.big "CFLAGS=$(BIGFLAGS)"
+	rm -f PHASE.big
+	@$(MAKE) PHASE.big "DEFAULTFLAGS=$(BIGFLAGS)" "BIGFLAGS=$(BIGFLAGS)" "COPTFLAGS=$(OPTFLAGS)"
 small : clean
-	@$(MAKE) PHASE.small "CFLAGS=$(SMLFLAGS)"
+	rm -f PHASE.small
+	@$(MAKE) PHASE.small "DEFAULTFLAGS=$(SMLFLAGS)" "SMLFLAGS=$(SMLFLAGS)" "COPTFLAGS=$(OPTFLAGS)"
 debug: clean
-	@$(MAKE) PHASE.big  "CFLAGS=$(DEBUGFLAGS)"
+	rm -f PHASE.big
+	@$(MAKE) PHASE.big "DEFAULTFLAGS=$(DEBUGFLAGS)" "BIGFLAGS=$(DEBUGFLAGS)" "COPTFLAGS=-g"
+fast: clean
+	rm -f PHASE
+	@$(MAKE) PHASE "DEFAULTFLAGS=$(FASTFLAGS)" "COPTFLAGS=$(FASTOPTFLAGS)" "LDFLAGS=$(LDFLAGS) $(FASTLDFLAGS)"
 
 all: phase test
 
