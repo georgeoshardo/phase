@@ -20,3 +20,9 @@ The representative fixture is an untracked local 73-individual, 81-locus mixed `
 | PLAN 2 vector probability cache | `-d1 -MR0`, `100 1 100` | 69.37 | 69.28 | Passed `-MS`, `-MR0`, `-MQ` fixed-seed checks |
 | PLAN 2 final source changes | `-d1 -MR0`, `20 1 20` | 30.20 | 13.20 | Passed final fixed-seed checks |
 | PLAN 2 final source changes | `-d1 -MR0`, `100 1 100` | 86.34 | 69.01 | Passed final fixed-seed checks |
+| PLAN 3 compact positive view | `-d1 -MR0`, `100 1 100` | 69.53 | 68.36 | Passed `-MS`, `-MR0`, `-MQ` fixed-seed checks |
+| PLAN 3 common FDLS kernel | `-d1 -MR0`, `100 1 100` | 68.61 | 45.67 | Passed `-MS`, `-MR0`, `-MQ` fixed-seed checks |
+| PLAN 3 common workspace reuse | `-d1 -MR0`, `100 1 100` | 45.41 | 45.35 | Passed `-MS`, `-MR0`, `-MQ` fixed-seed checks |
+| PLAN 3 opt-in OpenMP candidate probabilities | `-d1 -MR0`, `100 1 100`, 4-thread smoke | 45.32 | 73.72 | Rejected: passed fixed-seed checks but failed performance gate |
+| PLAN 3 final default source changes | `-d1 -MR0`, `20 1 20` | 13.35 | 10.28 | Passed final fixed-seed checks |
+| PLAN 3 final default source changes | `-d1 -MR0`, `100 1 100` | 69.76 | 45.47 | Passed final fixed-seed checks |

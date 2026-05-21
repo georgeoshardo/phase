@@ -52,3 +52,34 @@ Profile command: `-S123 -d1 -MR0 /home/georgeos/GitHub/phase/src/phase.2.1.1.sou
 ## OpenMP Decision
 
 The single-thread changes improved the representative `100 1 100` benchmark from the PLAN 3 starting median of `69.29` seconds to `45.35` seconds after Task 4. FDLS candidate-probability work remains the dominant cost, now split across generic forward evaluation, the common forward kernel, FDLS wrapper work, and common hit-prob preparation. The optional OpenMP candidate-probability experiment is therefore eligible to attempt, but it must remain opt-in and must be reverted if it fails byte comparisons or does not improve the `100 1 100` median by at least `10%` with multiple threads.
+
+## OpenMP Experiment Result
+
+The opt-in OpenMP candidate-probability path passed fixed-seed byte comparisons against the default binary for `OMP_NUM_THREADS=1`, `2`, and `4` across `-d1 -MS`, `-d1 -MR0`, and `-d1 -MQ`. It was reverted because it failed the performance gate. The implementation copied read-only haplist state into per-thread evaluators for each individual update; that copy overhead dominated the parallel probability work.
+
+Measured `100 1 100` timings:
+
+| Thread count | Default median or timing | OpenMP median or timing | Decision |
+| --- | ---: | ---: | --- |
+| `1` | `45.54` | `71.99` | Rejected |
+| `2` | `45.13` | `68.07` | Rejected after first pair |
+| `4` | `45.32` | `73.72` | Rejected after smoke pair |
+
+## Final PLAN 3 Result
+
+Final default benchmark:
+
+| Command | PLAN 3 start | PLAN 3 final |
+| --- | ---: | ---: |
+| `20 1 20` | `13.35` | `10.28` |
+| `100 1 100` | `69.76` | `45.47` |
+
+Accepted source changes:
+- `perf: add compact positive haplotype view`
+- `perf: specialize common FDLS forward path`
+- `perf: reuse common FDLS vector workspaces`
+
+Rejected or deferred changes:
+- Whole-language rewrite: deferred because the bottleneck is FDLS data layout and dynamic-programming work, not C++ as a language.
+- GPU backend: deferred until the FDLS probability layer is isolated into dense batched kernels.
+- OpenMP candidate path: reverted because per-thread haplist-copy overhead made `1`, `2`, and `4` thread timings slower than the default binary.
